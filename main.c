@@ -4,6 +4,7 @@
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <string.h>
+#include <fcntl.h>
 
 int main(){
 
@@ -59,12 +60,18 @@ int main(){
         read(client, request, sizeof(request) - 1);
         printf("%s\n", request);
 
+        int file = open("index.html", O_RDONLY);
+        char page[4096] = {0};
+        read(file, page, sizeof(page) - 1);
+        close(file);
+        printf("%s\n", page);
+
         char *response = "HTTP/1.1 200 OK\r\n"
-                        "Content-Type: text/plain\r\n"
-                        "\r\n"
-                        "Hello from Alan";
+                        "Content-Type: text/html\r\n"
+                        "\r\n";
 
         write(client, response, strlen(response));
+        write(client, page, strlen(page));
         close(client);
     }                 
 
