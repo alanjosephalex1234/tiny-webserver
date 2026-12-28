@@ -42,29 +42,31 @@ int main(){
         printf("listening\n");
     }
 
-    printf("waiting for a browser...\n");
-    int client = accept(server, NULL, NULL);
+    while(1){
+        printf("waiting for a browser...\n");
+        int client = accept(server, NULL, NULL);
 
-    if(client == -1){
-        perror("accept");
-        return 1;
-    }
-    else{
-        printf("someone connected\n");
-        printf("%d\n", client);
-    }
+        if(client == -1){
+            perror("accept");
+            return 1;
+        }
+        else{
+            printf("someone connected\n");
+            printf("%d\n", client);
+        }
 
-    char request[4096] = {0};
-    read(client, request, sizeof(request) - 1);
-    printf("%s\n", request);
+        char request[4096] = {0};
+        read(client, request, sizeof(request) - 1);
+        printf("%s\n", request);
 
-    char *response = "HTTP/1.1 200 OK\r\n"
-                     "Content-Type: text/plain\r\n"
-                     "\r\n"
-                     "Hello from Alan";
+        char *response = "HTTP/1.1 200 OK\r\n"
+                        "Content-Type: text/plain\r\n"
+                        "\r\n"
+                        "Hello from Alan";
 
-    write(client, response, strlen(response));
-    close(client);                 
+        write(client, response, strlen(response));
+        close(client);
+    }                 
 
     return 0;
 }
