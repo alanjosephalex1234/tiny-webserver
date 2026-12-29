@@ -5,10 +5,13 @@
 #include <unistd.h>
 #include <string.h>
 #include <fcntl.h>
+#include <stdlib.h>
+#include <signal.h>
 
 int main(){
 
     int server = socket(AF_INET, SOCK_STREAM, 0);
+    int client;
 
     if(server == -1){
         perror("socket");
@@ -43,9 +46,10 @@ int main(){
         printf("listening\n");
     }
 
+    signal(SIGCHLD, SIG_IGN);
     while(1){
         printf("waiting for a browser...\n");
-        int client = accept(server, NULL, NULL);
+        client = accept(server, NULL, NULL);
 
         if(client == -1){
             perror("accept");
@@ -56,32 +60,39 @@ int main(){
             printf("%d\n", client);
         }
 
-        char request[4096] = {0};
-        read(client, request, sizeof(request) - 1);
-        printf("%s\n", request);
+        pid_t ws = fork();
+        if(ws == 0){
+            char request[4096] = {0};
+            read(client, request, sizeof(request) - 1);
+            printf("%s\n", request);
 
-        if(strncmp(request, "GET / ", 6) ==  0){
-            int file = open("index.html", O_RDONLY);
-            char page[4096] = {0};
-            read(file, page, sizeof(page) - 1);
-            close(file);
-            printf("%s\n", page);
+            if(strncmp(request, "GET / ", 6) ==  0){
+                int file = open("index.html", O_RDONLY);
+                char page[4096] = {0};
+                read(file, page, sizeof(page) - 1);
+                close(file);
+                printf("%s\n", page);
 
-            char *response = "HTTP/1.1 200 OK\r\n"
-                             "Content-Type: text/html\r\n"
-                             "\r\n";
-            
-            write(client, response, strlen(response));
-            write(client, page, strlen(page));
-            close(client);
+                char *response = "HTTP/1.1 200 OK\r\n"
+                                "Content-Type: text/html\r\n"
+                                "\r\n";
+                
+                write(client, response, strlen(response));
+                write(client, page, strlen(page));
+                close(client);
+            }
+            else{
+                char *response = "HTTP/1.1 404 Not Found\r\n"
+                                "Content-Type: text/plain\r\n"
+                                "\r\n"
+                                "Page not found!";
+
+                write(client, response, strlen(response));
+                close(client);
+            }
+            exit(0);
         }
         else{
-            char *response = "HTTP/1.1 404 Not Found\r\n"
-                             "Content-Type: text/plain\r\n"
-                             "\r\n"
-                             "Page not found!";
-
-            write(client, response, strlen(response));
             close(client);
         }
     }                 
