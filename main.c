@@ -81,6 +81,21 @@ int main(){
                 write(client, page, strlen(page));
                 close(client);
             }
+            else if(strncmp(request, "GET /about ", 11) == 0){
+                int file = open("about.html", O_RDONLY);
+                char page[4096] = {0};
+                read(file, page, sizeof(page) - 1);
+                close(file);
+                printf("%s\n", page);
+
+                char *response = "HTTP/1.1 200 OK\r\n"
+                                "Content-Type: text/html\r\n"
+                                "\r\n";
+                
+                write(client, response, strlen(response));
+                write(client, page, strlen(page));
+                close(client);
+            }
             else{
                 char *response = "HTTP/1.1 404 Not Found\r\n"
                                 "Content-Type: text/plain\r\n"
