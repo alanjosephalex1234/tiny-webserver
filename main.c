@@ -8,6 +8,8 @@
 #include <stdlib.h>
 #include <signal.h>
 
+void send_page(int client, const char *file);
+
 int main(){
 
     int server = socket(AF_INET, SOCK_STREAM, 0);
@@ -67,33 +69,11 @@ int main(){
             printf("%s\n", request);
 
             if(strncmp(request, "GET / ", 6) ==  0){
-                int file = open("index.html", O_RDONLY);
-                char page[4096] = {0};
-                read(file, page, sizeof(page) - 1);
-                close(file);
-                printf("%s\n", page);
-
-                char *response = "HTTP/1.1 200 OK\r\n"
-                                "Content-Type: text/html\r\n"
-                                "\r\n";
-                
-                write(client, response, strlen(response));
-                write(client, page, strlen(page));
+                send_page(client, "index.html");
                 close(client);
             }
             else if(strncmp(request, "GET /about ", 11) == 0){
-                int file = open("about.html", O_RDONLY);
-                char page[4096] = {0};
-                read(file, page, sizeof(page) - 1);
-                close(file);
-                printf("%s\n", page);
-
-                char *response = "HTTP/1.1 200 OK\r\n"
-                                "Content-Type: text/html\r\n"
-                                "\r\n";
-                
-                write(client, response, strlen(response));
-                write(client, page, strlen(page));
+                send_page(client, "about.html");
                 close(client);
             }
             else{
@@ -112,4 +92,30 @@ int main(){
         }
     }                 
     return 0;
+}
+
+void send_page(int client, const char *webpage){
+    int file = open(webpage, O_RDONLY);
+    if(file == -1){
+        perror("open");
+        char *response = "HTTP/1.1 404 Not Found\r\n"
+                         "Content-Type: text/plain\r\n"
+                         "\r\n"
+                         "Page not found!";
+
+        write(client, response, strlen(response));
+        return;
+    }
+    
+    char page[4096] = {0};
+    read(file, page, sizeof(page) - 1);
+    close(file);
+    printf("%s\n", page);
+
+    char *response = "HTTP/1.1 200 OK\r\n"
+                     "Content-Type: text/html\r\n"
+                     "\r\n";
+                
+    write(client, response, strlen(response));
+    write(client, page, strlen(page));
 }
