@@ -9,6 +9,7 @@
 #include <signal.h>
 
 void send_page(int client, const char *file);
+void send_all(int client, const char *data, size_t length);
 
 int main(){
 
@@ -22,6 +23,9 @@ int main(){
     else{
         printf("%d\n", server);
     }
+
+    int yes = 1;
+    setsockopt(server, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
 
     struct sockaddr_in address = {0};
     address.sin_family = AF_INET;
@@ -64,8 +68,13 @@ int main(){
 
         pid_t ws = fork();
         if(ws == 0){
+            ssize_t n;
             char request[4096] = {0};
-            read(client, request, sizeof(request) - 1);
+            n = read(client, request, sizeof(request) - 1);
+            if(n <= 0){
+                close(client);
+                exit(0);
+            }
             printf("%s\n", request);
 
             if(strncmp(request, "GET / ", 6) ==  0){
@@ -82,7 +91,7 @@ int main(){
                                 "\r\n"
                                 "Page not found!";
 
-                write(client, response, strlen(response));
+                send_all(client, response, strlen(response));
                 close(client);
             }
             exit(0);
@@ -103,12 +112,18 @@ void send_page(int client, const char *webpage){
                          "\r\n"
                          "Page not found!";
 
-        write(client, response, strlen(response));
+        send_all(client, response, strlen(response));
         return;
     }
     
+    ssize_t n;
     char page[4096] = {0};
-    read(file, page, sizeof(page) - 1);
+    n = read(file, page, sizeof(page) - 1);
+    if(n == -1){
+        perror("read");
+        close(file);
+        return;
+    }
     close(file);
     printf("%s\n", page);
 
@@ -116,6 +131,20 @@ void send_page(int client, const char *webpage){
                      "Content-Type: text/html\r\n"
                      "\r\n";
                 
-    write(client, response, strlen(response));
-    write(client, page, strlen(page));
+    send_all(client, response, strlen(response));
+    send_all(client, page, (size_t)n);
+}
+
+void send_all(int client, const char *data, size_t length){
+    size_t sent = 0;
+    ssize_t n;
+    while(sent < length){
+        n = write(client, data + sent, length - sent);
+        if(n <= 0){
+            return;
+        }
+        else{
+            sent += (size_t)n;
+        }
+    }
 }
